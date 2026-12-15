@@ -1,4 +1,6 @@
 import { useRef, useState, useEffect, type PointerEvent } from "react";
+import { Recorder } from "./recorder";
+import type { Point } from "@/lib/physics";
 import { paint } from "@/lib/ascii";
 import { Button } from "./ui/button";
 import {
@@ -11,6 +13,7 @@ import {
   Moon,
 } from "lucide-react";
 type Props = {
+  pointer: React.RefObject<Point | null>;
   grid: string[];
   color: string;
   mode: number;
@@ -21,6 +24,7 @@ type Props = {
   children: React.ReactNode;
 };
 export function Preview({
+  pointer,
   grid,
   color,
   mode,
@@ -65,7 +69,7 @@ export function Preview({
       el.style.width =
         Math.min(
           wrap.clientWidth * (drawing ? 0.97 : 0.88),
-          (wrap.clientHeight * (drawing ? 0.96 : 0.79) * w * 10) / (h * 18),
+          (wrap.clientHeight * (mode >= 3 ? 0.96 : 0.79) * w * 10) / (h * 18),
         ) *
           zoom +
         "px";
@@ -76,7 +80,7 @@ export function Preview({
     obs.observe(b);
     fit(c, b);
     return () => obs.disconnect();
-  }, [w, h, zoom, drawing]);
+  }, [w, h, zoom, drawing, mode]);
   useEffect(() => {
     const c = canvas.current;
     if (!c || !w) return;
@@ -85,7 +89,7 @@ export function Preview({
       prev = -100;
     function render(now: number) {
       if (!c) return;
-      const animate = active && !drawing,
+      const animate = active && mode < 3,
         phase = animate ? Math.min(1, (now - start) / 480) : 1;
       if (now - prev > 40 || (phase === 1 && !fx)) {
         prev = now;
@@ -112,8 +116,20 @@ export function Preview({
     }
     render(start);
     return () => cancelAnimationFrame(id);
-  }, [grid, color, drawing, active, fx, w]);
+  }, [grid, color, mode, active, fx, w]);
   function stroke(e: PointerEvent<HTMLCanvasElement>, first = false) {
+    if (mode === 4) {
+      const el = e.currentTarget;
+      if (first) el.setPointerCapture(e.pointerId);
+      if (el.hasPointerCapture(e.pointerId)) {
+        const r = el.getBoundingClientRect();
+        pointer.current = {
+          x: Math.max(0, Math.min(0.99, (e.clientX - r.left) / r.width)),
+          y: Math.max(0, Math.min(0.99, (e.clientY - r.top) / r.height)),
+        };
+      }
+      return;
+    }
     if (!drawing || (!first && !last.current)) return;
     const c = e.currentTarget,
       r = c.getBoundingClientRect();
@@ -164,7 +180,7 @@ export function Preview({
             {light ? <Moon /> : <Sun />}
             <span className="hidden sm:inline">Fundo</span>
           </Button>
-          {!drawing && active && (
+          {mode < 3 && active && (
             <Button
               variant="ghost"
               className={"mr-1 px-2 text-xs " + (fx ? "text-primary" : "")}
@@ -216,6 +232,9 @@ export function Preview({
       <div
         data-light={light}
         className="stage relative min-h-[210px] flex-1 md:min-h-[295px]"
+        style={
+          mode >= 4 ? { minHeight: "clamp(220px, 33vw, 390px)" } : undefined
+        }
       >
         <div className="absolute inset-0 flex overflow-auto" ref={box}>
           {w ? (
@@ -224,11 +243,14 @@ export function Preview({
               aria-label="Arte ASCII"
               className={
                 "m-auto max-w-none flex-none " +
-                (drawing ? "cursor-crosshair touch-none" : "")
+                (drawing || mode === 4 ? "cursor-crosshair touch-none" : "")
               }
               onPointerDown={(e) => stroke(e, true)}
               onPointerMove={(e) => stroke(e)}
-              onLostPointerCapture={() => (last.current = null)}
+              onLostPointerCapture={() => {
+                last.current = null;
+                pointer.current = null;
+              }}
             />
           ) : (
             <p className="m-auto text-zinc-400">
@@ -243,6 +265,13 @@ export function Preview({
           )}
         </div>
       </div>
+      <Recorder
+        key={mode}
+        canvas={canvas}
+        light={light}
+        disabled={!w}
+        still={mode < 3 && !fx && active}
+      />
       <div className="flex min-h-17 items-center justify-center border-t px-2 lg:justify-between lg:px-6">
         <small className="hidden lg:block">
           {w ? w + " × " + h + " caracteres" : ""}

@@ -2,6 +2,9 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Type,
+  Orbit,
+  Clapperboard,
+  Webcam,
   Smile,
   Image as Photo,
   Paintbrush,
@@ -18,6 +21,8 @@ import {
   FileText,
   CircleHelp,
 } from "lucide-react";
+import { Live } from "@/components/live";
+import type { Point } from "@/lib/physics";
 import { Hero } from "@/components/hero";
 import { Picker } from "@/components/picker";
 import { Preview } from "@/components/preview";
@@ -29,8 +34,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { convert, png, file } from "@/lib/ascii";
-const tabs = ["Texto", "Emoji", "Imagem", "Pincel"],
-  icons = [Type, Smile, Photo, Paintbrush],
+const tabs = ["Texto", "Emoji", "Imagem", "Pincel", "Playground", "Webcam"],
+  icons = [Type, Smile, Photo, Paintbrush, Orbit, Webcam],
   palette = ["#74f6c4", "#ffffff", "#82b6ff", "#b99aff", "#ff89b6", "#ffb565"];
 const blank = () => Array<string>(30).fill(" ".repeat(96));
 type Art = { color: string; grid: string[] };
@@ -61,7 +66,8 @@ export default function Studio() {
     [emoji, pick] = useState("😎"),
     [photo, load] = useState<ImageBitmap | null>(null),
     [invert, reverse] = useState(false);
-  const [widths, resize] = useState([96, 64, 100, 2]),
+  const pointer = useRef<Point | null>(null);
+  const [widths, resize] = useState([96, 64, 100, 2, 120, 112]),
     size = widths[mode],
     [color, tint] = useState(palette[0]),
     [gridData, output] = useState<string[]>([]);
@@ -92,7 +98,7 @@ export default function Studio() {
   }, []);
   useEffect(() => () => photo?.close(), [photo]);
   useEffect(() => {
-    if (mode === 3) return;
+    if (mode >= 3) return;
     let current = true;
     function render() {
       if (current)
@@ -199,7 +205,7 @@ export default function Studio() {
         </div>
       </header>
       <Hero active={active} />
-      <nav className="relative flex h-16 divide-x border-b">
+      <nav className="relative flex h-16 divide-x max-sm:[&>button]:text-[10px] max-sm:[&>button]:min-w-0 border-b">
         {tabs.map((name, i) => {
           const Icon = icons[i];
           return (
@@ -220,7 +226,7 @@ export default function Studio() {
           );
         })}
         <span
-          className="absolute bottom-0 left-0 h-0.5 w-1/4 bg-primary transition-transform duration-300"
+          className="absolute bottom-0 left-0 h-0.5 w-1/6 bg-primary transition-transform duration-300"
           style={{ transform: "translateX(" + 100 * mode + "%)" }}
         />
       </nav>
@@ -229,6 +235,14 @@ export default function Studio() {
           key={mode}
           className="enter grid grid-cols-2 content-center gap-5 border-b p-4 md:grid-cols-1 md:gap-6 md:border-r md:border-b-0 md:p-6 lg:px-7"
         >
+          {mode >= 4 && (
+            <Live
+              camera={mode === 5}
+              width={size}
+              pointer={pointer}
+              output={output}
+            />
+          )}
           {mode === 0 && (
             <>
               <Field name="Seu texto" note={word.length + "/40"}>
@@ -387,7 +401,7 @@ export default function Studio() {
                 type="range"
                 aria-label="Tamanho"
                 min={mode === 3 ? 1 : 32}
-                max={mode === 3 ? 9 : 200}
+                max={mode === 3 ? 9 : mode >= 4 ? 160 : 200}
                 value={size}
                 onChange={(e) =>
                   resize(
@@ -430,6 +444,7 @@ export default function Studio() {
           </div>
         </aside>
         <Preview
+          pointer={pointer}
           grid={grid}
           color={color}
           active={active}
@@ -479,6 +494,15 @@ export default function Studio() {
         </Preview>
       </section>
       <footer className="flex h-15 items-center justify-center px-5 text-xs text-zinc-400 sm:justify-between">
+        <a
+          className="flex items-center gap-2 hover:text-primary max-sm:mr-5"
+          href="./trailer.mp4"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Clapperboard size={16} />
+          Ver trailer
+        </a>
         <span className="hidden items-center gap-2 sm:flex">
           <ShieldCheck size={16} />
           Tudo é processado no seu navegador
@@ -526,6 +550,9 @@ export default function Studio() {
           {modal === "Como usar" && (
             <>
               <p>
+                No Playground, arraste sobre a grade. Em Webcam, ative a câmera
+                ou use a demonstração. Para gravar, abra Exportar animação,
+                escolha formato e duração, clique em Gravar e depois em Baixar.
                 O botão Efeitos alterna entre onda, glitch e a arte original.
                 Use Fundo para alternar entre claro e escuro só na prévia.
               </p>

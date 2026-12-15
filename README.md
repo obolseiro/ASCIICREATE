@@ -1,6 +1,8 @@
 # ASCII Create
 
-Transforme uma palavra, um emoji ou uma foto em uma composição de caracteres. Você também pode desenhar à mão, retocar o resultado com o pincel e levar a arte para outro lugar como texto ou PNG.
+[**Abrir o editor**](https://obolseiro.github.io/ASCIICREATE/) · [**Assistir ao trailer**](https://obolseiro.github.io/ASCIICREATE/trailer.mp4)
+
+Transforme uma palavra, um emoji ou uma foto em uma composição de caracteres. Você também pode desenhar à mão, retocar o resultado com o pincel e levar a arte para outro lugar como texto, PNG, GIF ou vídeo.
 
 [Rodar localmente](#rodar-localmente) · [Usar o editor](#usar-o-editor) · [Como funciona](#como-funciona) · [Contribuir](#contribuir)
 
@@ -27,6 +29,17 @@ Abra [localhost:3000](http://localhost:3000). Para testar a versão de produçã
 | **Emoji** | Cole 😎 ou escolha um dos atalhos. O editor usa o primeiro símbolo completo do campo. |
 | **Imagem** | Arraste uma foto para a área de envio. Aumente a largura para preservar detalhes e teste **Inverter tons** para trocar luz e sombra. |
 | **Pincel** | Escolha um caractere, ajuste a espessura e arraste o mouse ou o dedo sobre a grade. Use a borracha para abrir espaços. |
+| **Playground** | Selecione ondas, fonte de partículas ou órbita. Arraste pela grade e ajuste a intensidade, a gravidade ou a atração. |
+| **Webcam** | Teste com a animação de demonstração ou ative a câmera. Espelhe a imagem, inverta os tons ou congele um quadro. |
+
+### Gravar uma animação
+
+1. No **Playground**, escolha **Órbita**. Para animar um texto, emoji ou imagem, use **Efeitos** na prévia.
+2. Abra **Exportar animação**, escolha GIF ou Vídeo e uma duração de 3, 5 ou 10 segundos.
+3. Clique em **Gravar** e interaja com a arte. Mantenha a aba visível até a gravação terminar. Para encerrar antes, clique em **Parar**.
+4. Clique em **Baixar** antes de trocar de ferramenta. O GIF usa 640 × 360 a 10 quadros por segundo. O vídeo usa 1280 × 720 a até 24 quadros por segundo, em WebM ou MP4 conforme o navegador. Ambos registram o movimento da arte sem áudio.
+
+A câmera requer HTTPS ou localhost e só é solicitada ao clicar em **Ativar câmera**. Os quadros são convertidos no dispositivo. **Congelar quadro** pausa a prévia. Use **Desligar câmera** para liberar o dispositivo. Trocar de ferramenta ou ocultar a aba também encerra a câmera ativa.
 
 ### Um emoji em 64 colunas
 
@@ -41,7 +54,7 @@ Escolha **Emoji**, selecione 😎 e clique na cor laranja. Repare como os espaç
 3. Use **Fundo** para conferir o contraste em claro ou escuro. **Efeitos** alterna entre onda, glitch e a prévia original nos modos de conversão.
 4. **Copiar** e **Baixar .txt** preservam espaços e quebras de linha. Use uma fonte monoespaçada e desative a quebra automática para manter o desenho alinhado. **Exportar PNG** preserva a cor e permite escolher fundo preto ou transparente.
 
-O zoom, a cor de fundo da prévia e os efeitos de movimento não entram no arquivo. A exportação em PNG é estática.
+O zoom, a cor de fundo da prévia e os efeitos de movimento não entram no PNG. A exportação em PNG é estática.
 
 ## Como funciona
 
@@ -60,6 +73,14 @@ O [conversor](src/lib/ascii.ts) desenha o conteúdo em um canvas temporário. A 
 A [prévia](src/components/preview.tsx) posiciona cada caractere em uma célula de 10 × 18 unidades. A onda desloca as colunas e o glitch desloca trechos de linhas durante a animação. A grade original continua disponível para copiar e exportar. Para criar o PNG, o editor desenha essa grade em outro canvas com escala dupla e margem.
 
 A [página do editor](src/app/page.tsx) coordena as ferramentas e salva a grade e a cor no `localStorage` do navegador. As imagens selecionadas são processadas localmente. A galeria depende do navegador, do perfil e do endereço, inclusive da porta. Limpar os dados do site apaga as artes salvas. Exporte uma cópia do que quiser conservar.
+
+### Movimento e gravação
+
+O [motor de física](src/lib/physics.ts) propaga ondas em duas grades de altura alternadas. As partículas guardam posição e velocidade. A fonte aplica gravidade e a órbita combina atração radial com aceleração tangencial. O [controle ao vivo](src/components/live.tsx) atualiza a simulação e converte a câmera em uma grade de brilho. O [gravador](src/components/recorder.tsx) copia apenas o canvas para outro quadro, usando gifenc para GIF e MediaRecorder para vídeo.
+
+### GitHub Pages
+
+A versão publicada usa a raiz da branch `gh-pages`. Para reproduzir a compilação, defina `PAGES_BUILD=1` no ambiente e execute `npm run build`. O Next.js gera a pasta `out/` com o prefixo `/ASCIICREATE`. Publique o conteúdo dessa pasta junto de um arquivo vazio `.nojekyll`. O trailer fica em `public/trailer.mp4`.
 
 ## Contribuir
 
